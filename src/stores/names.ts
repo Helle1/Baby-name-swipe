@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import { buildDeck } from '../domain/deck'
 import { filterNames, NO_FILTER, type NameFilter } from '../domain/nameFilter'
-import { findMatchNews, isDecided, mergeSwipes, rankResults, type MatchNews } from '../domain/swipes'
+import { countDecided, findMatchNews, isDecided, mergeSwipes, rankResults, type MatchNews } from '../domain/swipes'
 import { gendersOf, type BabyName, type Gender, type Match, type Search, type Stars, type Swipe } from '../domain/types'
 import { coupleApi } from '../services/coupleApi'
 import { localStore } from '../services/localStore'
@@ -50,7 +50,7 @@ export const useNamesStore = defineStore('names', () => {
     }
     return next
   })
-  const decidedCount = computed(() => visibleDeck.value.filter((name) => isDecided(swipes.value.get(name.id))).length)
+  const decidedCount = computed(() => countDecided(visibleDeck.value, swipes.value))
   const results = computed(() =>
     rankResults(names.value.filter((name) => name.gender === gender.value), swipes.value, matches.value))
   const liked = computed(() =>

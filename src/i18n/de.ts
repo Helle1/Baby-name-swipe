@@ -53,8 +53,9 @@ export const de = {
     letterChoice: 'Buchstaben',
     excluded: 'Bestimmte Namen ausschließen', excludedPlaceholder: 'z. B. Sophie, Max', exclude: 'Ausschließen',
     include: '{name} wieder zulassen', excludeSimilar: 'Auch ähnliche Schreibweisen',
-    apply: '{count} Namen anzeigen', reset: 'Zurücksetzen', change: 'Filter ändern',
-    doneTitle: 'Keine weiteren Namen mit diesem Filter', doneText: 'Lockere den Filter, um mehr Namen zu sehen.',
+    matching: '{total} passen, {seen} davon schon gesehen', apply: '{count} neue Namen anzeigen', reset: 'Zurücksetzen', change: 'Filter ändern',
+    doneTitle: 'Keine weiteren Namen mit diesem Filter', doneText: 'Du hast alle {total} passenden Namen schon gesehen. Lockere den Filter für weitere Namen.',
+    noneText: 'Kein Name passt zu diesem Filter. Lockere ihn, um Namen zu sehen.',
   },
   name: {
     origin: 'Herkunft', meaning: 'Bedeutung', variants: 'Auch', count: 'Seit 1984 in Österreich {count}-mal vergeben',

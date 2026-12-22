@@ -77,7 +77,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     <section v-else class="panel stack">
       <template v-if="names.deck.length && activeCriteria">
         <h2>{{ $t('filter.doneTitle') }}</h2>
-        <p>{{ $t('filter.doneText') }}</p>
+        <p>{{ names.visibleDeck.length ? $t('filter.doneText', { total: $n(names.visibleDeck.length) }) : $t('filter.noneText') }}</p>
         <button class="button primary" @click="showFilter = true">{{ $t('filter.change') }}</button>
         <button class="button" @click="names.setFilter(NO_FILTER)">{{ $t('filter.reset') }}</button>
       </template>

@@ -16,6 +16,10 @@ export function isDecided(swipe: Swipe | undefined): boolean {
   return swipe != null && swipe.liked !== null
 }
 
+export function countDecided(names: readonly BabyName[], swipes: SwipeMap): number {
+  return names.filter((name) => isDecided(swipes.get(name.id))).length
+}
+
 export interface RankedName {
   name: BabyName
   stars: number

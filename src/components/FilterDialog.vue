@@ -2,6 +2,7 @@
 import { computed, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { addExcludedNames, filterNames, LETTERS, MIN_COUNTS, NAME_LENGTHS, NO_FILTER, type NameFilter } from '../domain/nameFilter'
+import { countDecided } from '../domain/swipes'
 import { useNamesStore } from '../stores/names'
 import BaseDialog from './BaseDialog.vue'
 import OptionGroup from './OptionGroup.vue'
@@ -32,7 +33,8 @@ const letterModeOptions = computed(() =>
   (['hide', 'only'] as const).map((value) => ({ value, label: t(`filter.letterModes.${value}`) })))
 const letterOptions = LETTERS.map((value) => ({ value, label: value }))
 
-const visibleCount = computed(() => filterNames(names.deck, draft.value).length)
+const matching = computed(() => filterNames(names.deck, draft.value))
+const seenCount = computed(() => countDecided(matching.value, names.swipes))
 
 function addName() {
   change({ excludedNames: addExcludedNames(draft.value.excludedNames, newName.value) })
@@ -80,7 +82,8 @@ function apply() {
     </form>
 
     <div class="actions">
-      <button class="button primary" @click="apply">{{ $t('filter.apply', { count: n(visibleCount) }) }}</button>
+      <p class="soft small" role="status">{{ $t('filter.matching', { total: n(matching.length), seen: n(seenCount) }) }}</p>
+      <button class="button primary" @click="apply">{{ $t('filter.apply', { count: n(matching.length - seenCount) }) }}</button>
       <div class="row">
         <button class="button compact" @click="draft = NO_FILTER">{{ $t('filter.reset') }}</button>
         <button class="button compact" @click="emit('close')">{{ $t('common.cancel') }}</button>
@@ -102,4 +105,5 @@ li button { min-height: 44px; padding: 4px 14px; border: 0; border-radius: 22px;
 }
 .actions .row { flex-wrap: nowrap; }
 .actions .row .button { flex: 1; }
+.actions p { text-align: center; }
 </style>

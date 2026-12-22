@@ -55,8 +55,9 @@ export const en: Messages = {
     letterChoice: 'Letters',
     excluded: 'Exclude certain names', excludedPlaceholder: 'e.g. Sophie, Max', exclude: 'Exclude',
     include: 'Allow {name} again', excludeSimilar: 'Similar spellings too',
-    apply: 'Show {count} names', reset: 'Reset', change: 'Change filter',
-    doneTitle: 'No more names with this filter', doneText: 'Loosen the filter to see more names.',
+    matching: '{total} match, {seen} already seen', apply: 'Show {count} new names', reset: 'Reset', change: 'Change filter',
+    doneTitle: 'No more names with this filter', doneText: 'You’ve already seen all {total} matching names. Loosen the filter for more.',
+    noneText: 'No name matches this filter. Loosen it to see names.',
   },
   name: {
     origin: 'Origin', meaning: 'Meaning', variants: 'Also', count: 'Given {count} times in Austria since 1984',
