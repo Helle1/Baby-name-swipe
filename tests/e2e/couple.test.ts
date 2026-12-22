@@ -1,0 +1,221 @@
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, readFileSync } from 'node:fs'
+import type pg from 'pg'
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core'
+import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
+import { parseNameFile } from '../../src/domain/nameFile'
+import { createDatabase, createUser } from '../db/database'
+import { startFakeSupabase, type FakeSupabase } from './fakeSupabase'
+
+const PORT = 54399
+const APP = `http://localhost:${PORT}/`
+const DATABASE = 'names_e2e_test'
+/** Set to a folder to keep pictures of the main screens. */
+const SCREENSHOTS = process.env.SCREENSHOT_DIR
+
+let pool: pg.Pool
+let server: FakeSupabase
+let browser: Browser
+let alice: Page
+let bob: Page
+const contexts: BrowserContext[] = []
+
+async function openPhone(): Promise<Page> {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'de-AT', hasTouch: true, isMobile: true,
+  })
+  contexts.push(context)
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const page = await context.newPage()
+  page.setDefaultTimeout(5_000)
+  // Headless Chromium has a share sheet API that never answers.
+  await page.addInitScript(() => Object.defineProperty(navigator, 'share', { value: undefined }))
+  page.on('pageerror', (error) => { throw error })
+  return page
+}
+async function screenshot(page: Page, name: string) {
+  if (!SCREENSHOTS) return
+  mkdirSync(SCREENSHOTS, { recursive: true })
+  await page.screenshot({ path: `${SCREENSHOTS}/${name}.png`, animations: 'disabled' })
+}
+const frontName = (page: Page) => page.locator('.front h2').innerText()
+const goTo = (page: Page, name: string) => page.locator('nav').getByText(name).click()
+
+/** Taps a button and waits until the next card is in front. */
+async function decide(page: Page, button: 'Gefällt mir' | 'Gefällt mir nicht'): Promise<string> {
+  const name = await frontName(page)
+  await page.getByRole('button', { name: button, exact: true }).click()
+  await page.waitForFunction((old) => document.querySelector('.front h2')?.textContent !== old, name)
+  return name
+}
+async function startSearch(page: Page) {
+  await page.goto(APP)
+  await page.getByRole('radio', { name: 'Mädchen' }).check()
+  await page.getByLabel('Wie soll die Suche heißen?').fill('Krümel')
+  await screenshot(page, '1-start')
+  await page.getByRole('button', { name: 'Los geht’s' }).click()
+  await page.locator('.front').waitFor()
+}
+async function createInvite(page: Page): Promise<string> {
+  await goTo(page, 'Mehr')
+  await page.getByRole('button', { name: 'Partner einladen' }).click()
+  return page.getByLabel('Dein Einladungslink').inputValue()
+}
+
+beforeAll(async () => {
+  const env = { ...process.env, APP_URL: APP, VITE_SUPABASE_URL: APP.slice(0, -1), VITE_SUPABASE_KEY: 'test-key' }
+  execFileSync('npx', ['vite', 'build', '--logLevel', 'error'], { env, stdio: 'inherit' })
+  execFileSync('node', ['scripts/build-share-pages.ts'], { env, stdio: 'inherit' })
+  pool = await createDatabase(DATABASE)
+  const { records } = parseNameFile(readFileSync('data/names/de-girl.csv', 'utf8'))
+  await pool.query(`select private.import_names('de', 'girl', $1, false)`, [JSON.stringify(records)])
+  server = await startFakeSupabase(pool, DATABASE, PORT, 'dist')
+  browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chrome' })
+})
+afterAll(async () => {
+  await browser?.close()
+  await server?.close()
+  await pool?.end()
+})
+beforeEach(async () => {
+  server.setOnline(true)
+  await Promise.all(contexts.splice(0).map((context) => context.close()))
+  alice = await openPhone()
+  bob = await openPhone()
+})
+
+it('lets a couple swipe together, match live and agree on a favourite', async () => {
+  await startSearch(alice)
+  await screenshot(alice, '2-swipe')
+  await bob.goto(await createInvite(alice))
+  await screenshot(alice, '3-invite')
+  await bob.getByRole('button', { name: 'Mitmachen' }).click()
+  await alice.getByText('Ihr sucht zu zweit.').waitFor()
+
+  // Both see the same random order, so the first name can match right away.
+  await goTo(alice, 'Entdecken')
+  const name = await frontName(alice)
+  expect(await frontName(bob)).toBe(name)
+  await decide(alice, 'Gefällt mir')
+  await decide(bob, 'Gefällt mir')
+  for (const page of [alice, bob]) {
+    const dialog = page.getByRole('dialog', { name: 'Ihr seid euch einig' })
+    await dialog.getByText(name, { exact: true }).waitFor()
+    if (page === alice) await screenshot(page, '4-match')
+    await dialog.getByRole('button', { name: 'Weiter' }).click()
+  }
+  expect(server.pushCalls).toBeGreaterThan(0)
+
+  await decide(bob, 'Gefällt mir')
+  for (const page of [alice, bob]) {
+    await goTo(page, 'Bewerten')
+    await page.getByText(name, { exact: true }).waitFor()
+    if (page === bob) while ((await bob.locator('.frame h2').innerText()) !== name) await bob.getByRole('button', { name: 'Weiter' }).click()
+    if (page === alice) await screenshot(page, '5-rate')
+    await page.getByRole('button', { name: '5 Sterne' }).click()
+  }
+  for (const page of [alice, bob]) {
+    const dialog = page.getByRole('dialog', { name: 'Euer gemeinsamer Favorit' })
+    await dialog.getByRole('link', { name: 'Ergebnisse' }).click()
+    await page.locator('.favourites').getByText(name, { exact: true }).waitFor()
+  }
+  await screenshot(bob, '6-results')
+  // Bob's extra like stays private.
+  expect(await alice.locator('main').innerText()).not.toContain('Dein Partner erfährt')
+})
+
+it('swipes by dragging, undoes, and keeps offline swipes until the network returns', async () => {
+  await startSearch(alice)
+  const first = await frontName(alice)
+  const box = (await alice.locator('.front').boundingBox())!
+  await alice.mouse.move(box.x + 180, box.y + 200)
+  await alice.mouse.down()
+  await alice.mouse.move(box.x + 320, box.y + 205, { steps: 5 })
+  await alice.mouse.up()
+  await alice.waitForFunction((old) => document.querySelector('.front h2')?.textContent !== old, first)
+  await alice.getByRole('button', { name: 'Rückgängig' }).click()
+  await alice.waitForFunction((old) => document.querySelector('.front h2')?.textContent === old, first)
+
+  server.setOnline(false)
+  const offline = [await decide(alice, 'Gefällt mir'), await decide(alice, 'Gefällt mir')]
+  await alice.reload()
+  await alice.locator('.front').waitFor()
+  expect(offline).not.toContain(await frontName(alice))
+
+  server.setOnline(true)
+  await alice.evaluate(() => window.dispatchEvent(new Event('online')))
+  await expect.poll(async () => {
+    const saved = await pool.query(
+      'select n.name from private.swipes s join private.names n on n.id = s.name_id where s.liked and n.name = any($1)', [offline])
+    return saved.rowCount
+  }).toBe(2)
+})
+
+it('starts without a network once installed', async () => {
+  await startSearch(alice)
+  await alice.evaluate(() => navigator.serviceWorker.ready.then(() => {}))
+  await expect.poll(() => alice.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true)
+  await alice.context().setOffline(true)
+  await alice.reload()
+  await alice.locator('.front').waitFor()
+})
+
+it('moves to a new phone by pasting the access link', async () => {
+  await startSearch(alice)
+  const name = await decide(alice, 'Gefällt mir')
+  await goTo(alice, 'Mehr')
+  await alice.getByRole('button', { name: 'Zugangslink erstellen' }).click()
+  const link = await alice.getByLabel('Dein Zugangslink').inputValue()
+
+  await bob.goto(APP)
+  await bob.getByLabel('Link', { exact: true }).fill(link)
+  await bob.getByRole('button', { name: 'Link öffnen' }).click()
+  await bob.getByRole('button', { name: 'Zugang übernehmen' }).click()
+  await bob.locator('.front').waitFor()
+  await goTo(bob, 'Ergebnisse')
+  await bob.getByText(name, { exact: true }).waitFor()
+})
+
+it('replaces the partner, adds a second child and switches the language', async () => {
+  await startSearch(alice)
+  await bob.goto(await createInvite(alice))
+  await bob.getByRole('button', { name: 'Mitmachen' }).click()
+  await alice.getByRole('button', { name: 'Jemand anderen einladen' }).click()
+  await alice.getByRole('button', { name: 'Entfernen und neu einladen' }).click()
+  await alice.getByLabel('Dein Einladungslink').waitFor()
+  await bob.getByText('Du bist nicht mehr Teil der gemeinsamen Suche.').waitFor()
+
+  await alice.getByRole('button', { name: 'Neue Suche für ein weiteres Kind' }).click()
+  const dialog = alice.getByRole('dialog')
+  await dialog.getByRole('radio', { name: 'Noch offen' }).check()
+  await dialog.getByLabel('Wie soll die Suche heißen?').fill('Zwerg')
+  await dialog.getByRole('button', { name: 'Los geht’s' }).click()
+  await alice.locator('li').getByText('Zwerg').waitFor()
+  await screenshot(alice, '7-more')
+  await alice.getByLabel('Sprache').selectOption('en')
+  await goTo(alice, 'Discover')
+  await alice.getByRole('button', { name: 'Boys' }).click()
+  await alice.getByText('This list is on its way').waitFor()
+})
+
+it('lets only the admin upload a list', async () => {
+  const admin = await createUser(pool, 'admin@example.org')
+  await alice.goto(`${APP}#/admin`)
+  await alice.getByLabel('E-Mail').fill('admin@example.org')
+  await alice.getByLabel('Passwort').fill('secret')
+  await alice.getByRole('button', { name: 'Anmelden' }).click()
+  await alice.getByText('Dieses Konto hat keine Admin-Rechte.').waitFor()
+
+  await pool.query('insert into private.admins values ($1)', [admin])
+  await alice.reload()
+  await alice.getByLabel('CSV-Datei').setInputFiles({
+    name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from('name;count;meaning_de\nLuka;900;\nLucas;1000;der aus Lukanien\nLukas;3;\n'),
+  })
+  await alice.getByRole('combobox', { name: 'Liste' }).selectOption('boy')
+  await alice.getByLabel(/Seltene Schreibvarianten/).check()
+  await alice.getByText('2 Namen, davon 1 mit Bedeutung').waitFor()
+  await alice.getByRole('button', { name: 'Importieren' }).click()
+  await alice.getByText('2 Namen importiert').waitFor()
+  await alice.locator('tbody tr', { hasText: /^de\s*Buben\s*2\s*1$/ }).waitFor()
+  await screenshot(alice, '8-admin')
+})

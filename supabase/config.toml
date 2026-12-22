@@ -1,0 +1,8 @@
+project_id = "jkpzaoqyznxtuzclnnqz"
+
+[auth]
+enable_anonymous_sign_ins = true
+
+[functions.notify-match]
+# The function checks the user itself, so that browsers can send preflight requests.
+verify_jwt = false

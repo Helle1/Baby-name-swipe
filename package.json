@@ -1,0 +1,46 @@
+{
+  "name": "baby-name-finder",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource/baloo-2": "^5.3.1",
+    "@supabase/supabase-js": "^2.121.0",
+    "idb-keyval": "^6.3.0",
+    "pinia": "^4.1.1",
+    "vue": "^3.5.48",
+    "vue-i18n": "^11.5.3",
+    "vue-router": "^5.7.6"
+  },
+  "devDependencies": {
+    "@expo-google-fonts/baloo-2": "^0.4.2",
+    "@expo-google-fonts/nunito": "^0.4.2",
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "pg": "^8.23.1",
+    "playwright-core": "^1.66.1",
+    "sharp": "^0.35.6",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.5",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.4",
+    "workbox-core": "^7.4.1",
+    "workbox-precaching": "^7.4.1",
+    "ws": "^8.23.4"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc && vite build && node scripts/build-share-pages.ts",
+    "typecheck": "vue-tsc",
+    "test": "vitest run",
+    "icons": "node scripts/build-icons.ts"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}
