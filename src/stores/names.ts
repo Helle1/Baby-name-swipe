@@ -36,10 +36,9 @@ export const useNamesStore = defineStore('names', () => {
   let runAgain = false
 
   const namesById = computed(() => new Map(names.value.map((name) => [name.id, name])))
-  const deck = computed(() => {
-    if (!search.value) return []
-    return buildDeck(names.value.filter((name) => name.gender === gender.value), search.value.shuffleSeed)
-  })
+  /** The girls' or boys' list that is open, sorted by frequency. */
+  const listNames = computed(() => names.value.filter((name) => name.gender === gender.value))
+  const deck = computed(() => (search.value ? buildDeck(listNames.value, search.value.shuffleSeed) : []))
   /** Filtered after shuffling, so partners with different filters still share the order. */
   const visibleDeck = computed(() => filterNames(deck.value, filter.value))
   const upcoming = computed(() => {
@@ -51,8 +50,7 @@ export const useNamesStore = defineStore('names', () => {
     return next
   })
   const decidedCount = computed(() => countDecided(visibleDeck.value, swipes.value))
-  const results = computed(() =>
-    rankResults(names.value.filter((name) => name.gender === gender.value), swipes.value, matches.value))
+  const results = computed(() => rankResults(listNames.value, swipes.value, matches.value))
   const liked = computed(() =>
     [...results.value.sharedFavourites, ...results.value.matches, ...results.value.onlyMine])
   const unratedCount = computed(() => liked.value.filter((entry) => entry.stars === 0).length)
@@ -138,6 +136,14 @@ export const useNamesStore = defineStore('names', () => {
     void localStore.setFilter(search.value.id, next)
   }
 
+  /** Likes a name outside the deck. It leaves the undo history, which would otherwise revert this like. */
+  function like(nameId: number): void {
+    undoStack.value = undoStack.value.filter((id) => id !== nameId)
+    change(nameId, true, null)
+  }
+  /** Makes a name undecided again, so it comes back while swiping. */
+  const clear = (nameId: number) => change(nameId, null, null)
+
   const rate = (nameId: number, stars: Stars) => change(nameId, true, stars)
   const unlike = (nameId: number) => change(nameId, false, null)
 
@@ -215,7 +221,7 @@ export const useNamesStore = defineStore('names', () => {
   const dismissNews = () => { news.value = news.value.slice(1) }
 
   return {
-    search, names, swipes, gender, news, isReady, filter, upcoming, deck, visibleDeck, decidedCount, results, liked, unratedCount, canUndo,
-    open, close, loadNames, setFilter, decide, undo, rate, unlike, reload, dismissNews,
+    search, listNames, swipes, gender, news, isReady, filter, upcoming, deck, visibleDeck, decidedCount, results, liked, unratedCount, canUndo,
+    open, close, loadNames, setFilter, decide, undo, like, clear, rate, unlike, reload, dismissNews,
   }
 })

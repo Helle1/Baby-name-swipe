@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import FilterDialog from '../components/FilterDialog.vue'
 import NameInfo from '../components/NameInfo.vue'
+import SearchDialog from '../components/SearchDialog.vue'
 import SearchHeader from '../components/SearchHeader.vue'
 import ShareNameButton from '../components/ShareNameButton.vue'
 import SwipeStage from '../components/SwipeStage.vue'
@@ -12,6 +13,7 @@ const names = useNamesStore()
 const stage = useTemplateRef('stage')
 const showInfo = ref(false)
 const showFilter = ref(false)
+const showSearch = ref(false)
 
 const current = computed(() => names.upcoming[0])
 const activeCriteria = computed(() => countActiveCriteria(names.filter))
@@ -42,9 +44,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 <template>
   <main class="page">
     <SearchHeader>
-      <button v-if="names.deck.length" class="button compact filter" :class="{ primary: activeCriteria }" @click="showFilter = true">
-        {{ activeCriteria ? $t('filter.openActive', { count: activeCriteria }) : $t('filter.open') }}
-      </button>
+      <div v-if="names.deck.length" class="tools">
+        <button class="button compact" :aria-label="$t('search.title')" @click="showSearch = true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg>
+        </button>
+        <button class="button compact" :class="{ primary: activeCriteria }" @click="showFilter = true">
+          {{ activeCriteria ? $t('filter.openActive', { count: activeCriteria }) : $t('filter.open') }}
+        </button>
+      </div>
     </SearchHeader>
     <p v-if="!names.isReady" class="soft" role="status">{{ $t('common.loading') }}</p>
 
@@ -96,13 +103,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <p>{{ $t('swipe.emptyText') }}</p>
       </template>
     </section>
+    <SearchDialog v-if="showSearch" @close="showSearch = false" />
     <FilterDialog v-if="showFilter" @close="showFilter = false" />
   </main>
 </template>
 
 <style scoped>
 .page { overflow-x: clip; gap: 16px; }
-.filter { flex: none; }
+.tools { flex: none; display: flex; gap: 8px; }
+.tools svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 .actions { display: flex; justify-content: center; align-items: center; gap: 22px; }
 .round { display: grid; place-content: center; width: 72px; height: 72px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--shadow); }
 .round svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }

@@ -45,6 +45,11 @@ export const en: Messages = {
     emptyTitle: 'This list is on its way', emptyText: 'There are no names for this selection yet.',
     offlineTitle: 'Couldn’t load the names', offlineText: 'Check your internet connection.',
   },
+  search: {
+    title: 'Search for a name', label: 'Which name do you have in mind?',
+    hint: 'Type a name and give it a heart. The search covers the whole list, including names your filter hides.',
+    empty: 'This name is not in the list.', like: 'I like {name}', disliked: 'You already swiped this away',
+  },
   filter: {
     open: 'Filter', openActive: 'Filter ({count})', title: 'Filter names',
     hint: 'The filter only hides names while you swipe. Your likes, stars and matches stay. Your partner can’t see your filter. The more you hide, the fewer matches you can find.',
@@ -110,11 +115,12 @@ export const en: Messages = {
     deleteText: 'Your likes, stars and matches are deleted permanently. Your partner only keeps their own likes and stars.',
     deleteAccept: 'Delete permanently', source: 'First names: Statistics Austria',
   },
-  update: { text: 'A new version is available.', action: 'Update now' },
+  update: { text: 'A new version is available.', action: 'Update now', check: 'Check for updates', latest: 'You have the latest version.', version: 'Version of {date}' },
   help: {
     title: 'How it works',
     steps: [
       { title: 'Swipe', text: 'Right if you like a name, left if you don’t. The buttons below do the same. The 1,000 most frequent names come first in random order, then all the others.' },
+      { title: 'Search for a name', text: 'Got a name in mind? Tap the magnifying glass while swiping, find it and give it a heart. This also works for names you already swiped away.' },
       { title: 'Filter', text: 'Use “Filter” to hide double names, rare names or particular names while you swipe. Your ratings and matches stay. The filter applies only to you, to this search and to this device.' },
       { title: 'Invite your partner', text: 'Create an invitation link under “More”. It works for exactly one person. You can swipe at the same time or whenever you like.' },
       { title: 'Give stars', text: 'Under “Rate” you give your favourites 1 to 5 stars. Your partner never sees your stars.' },

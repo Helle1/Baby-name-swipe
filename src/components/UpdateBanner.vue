@@ -1,22 +1,15 @@
 <script setup lang="ts">
-import { useRegisterSW } from 'virtual:pwa-register/vue'
+import { onMounted } from 'vue'
+import { appUpdate } from '../services/appUpdate'
 
-const CHECK_INTERVAL = 60 * 60 * 1000
-
-const { needRefresh, updateServiceWorker } = useRegisterSW({
-  onRegisteredSW(_url, registration) {
-    if (!registration) return
-    const check = () => { if (navigator.onLine) registration.update().catch(() => {}) }
-    setInterval(check, CHECK_INTERVAL)
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check() })
-  },
-})
+const { isUpdateReady } = appUpdate
+onMounted(() => appUpdate.start().catch(() => {}))
 </script>
 
 <template>
-  <div v-if="needRefresh" class="banner" role="status">
+  <div v-if="isUpdateReady" class="banner" role="status">
     <span>{{ $t('update.text') }}</span>
-    <button class="button compact primary" @click="updateServiceWorker()">{{ $t('update.action') }}</button>
+    <button class="button compact primary" @click="appUpdate.apply()">{{ $t('update.action') }}</button>
   </div>
 </template>
 

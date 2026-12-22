@@ -43,6 +43,11 @@ export const de = {
     emptyTitle: 'Diese Liste kommt noch', emptyText: 'Für diese Auswahl gibt es noch keine Namen.',
     offlineTitle: 'Namen konnten nicht geladen werden', offlineText: 'Prüfe deine Internetverbindung.',
   },
+  search: {
+    title: 'Name suchen', label: 'Welcher Name fällt dir ein?',
+    hint: 'Tippe einen Namen ein und gib ihm ein Herz. Gesucht wird in der ganzen Liste, auch in ausgeblendeten Namen.',
+    empty: 'Dieser Name steht nicht in der Liste.', like: '{name} gefällt mir', disliked: 'Hast du schon weggewischt',
+  },
   filter: {
     open: 'Filter', openActive: 'Filter ({count})', title: 'Namen filtern',
     hint: 'Der Filter blendet Namen nur beim Wischen aus. Deine Likes, Sterne und Matches bleiben. Dein Partner sieht deinen Filter nicht. Je mehr du ausblendest, desto weniger Übereinstimmungen könnt ihr finden.',
@@ -108,11 +113,12 @@ export const de = {
     deleteText: 'Deine Likes, Sterne und Matches werden endgültig gelöscht. Dein Partner behält nur seine eigenen Likes und Sterne.',
     deleteAccept: 'Endgültig löschen', source: 'Vornamen: Statistik Austria',
   },
-  update: { text: 'Es gibt eine neue Version.', action: 'Jetzt aktualisieren' },
+  update: { text: 'Es gibt eine neue Version.', action: 'Jetzt aktualisieren', check: 'Nach Update suchen', latest: 'Du hast die neueste Version.', version: 'Version vom {date}' },
   help: {
     title: 'So geht’s',
     steps: [
       { title: 'Wischen', text: 'Nach rechts, wenn dir ein Name gefällt, nach links, wenn nicht. Die Knöpfe darunter machen dasselbe. Zuerst kommen die 1.000 häufigsten Namen in zufälliger Reihenfolge, danach alle anderen.' },
+      { title: 'Namen suchen', text: 'Dir fällt ein Name ein? Tippe beim Wischen auf die Lupe, such ihn und gib ihm ein Herz. Das geht auch mit Namen, die du schon weggewischt hast.' },
       { title: 'Filtern', text: 'Über „Filter“ blendest du beim Wischen zum Beispiel Doppelnamen, seltene oder bestimmte Namen aus. Deine Bewertungen und Matches bleiben erhalten. Der Filter gilt nur für dich, nur für diese Suche und nur auf diesem Gerät.' },
       { title: 'Partner einladen', text: 'Unter „Mehr“ erstellst du einen Einladungslink. Er gilt für genau eine Person. Ihr könnt gleichzeitig oder zu verschiedenen Zeiten wischen.' },
       { title: 'Sterne vergeben', text: 'Unter „Bewerten“ gibst du deinen Lieblingsnamen 1 bis 5 Sterne. Dein Partner sieht deine Sterne nie.' },

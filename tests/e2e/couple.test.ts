@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
 import type pg from 'pg'
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core'
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
@@ -63,7 +63,7 @@ async function createInvite(page: Page): Promise<string> {
 }
 
 beforeAll(async () => {
-  const env = { ...process.env, APP_URL: APP, VITE_SUPABASE_URL: APP.slice(0, -1), VITE_SUPABASE_KEY: 'test-key' }
+  const env = { ...process.env, NODE_ENV: 'production', APP_URL: APP, VITE_SUPABASE_URL: APP.slice(0, -1), VITE_SUPABASE_KEY: 'test-key' }
   execFileSync('npx', ['vite', 'build', '--logLevel', 'error'], { env, stdio: 'inherit' })
   execFileSync('node', ['scripts/build-share-pages.ts'], { env, stdio: 'inherit' })
   pool = await createDatabase(DATABASE)
@@ -235,6 +235,40 @@ it('filters names without touching likes, stars and matches', async () => {
   await screenshot(alice, '12-all-seen')
 })
 
+it('finds a name by typing and likes it', async () => {
+  await startSearch(alice)
+  const inFront = await frontName(alice)
+  await alice.getByRole('button', { name: 'Name suchen' }).click()
+  const dialog = alice.getByRole('dialog', { name: 'Name suchen' })
+  await dialog.getByLabel('Welcher Name fällt dir ein?').fill('Kathrin')
+  const heart = dialog.getByRole('button', { name: 'Kathrin gefällt mir', exact: true })
+  await heart.click()
+  await dialog.locator('[aria-pressed=true]').waitFor()
+  await screenshot(alice, '13-search')
+  await dialog.getByLabel('Welcher Name fällt dir ein?').fill('Qqq')
+  await dialog.getByText('Dieser Name steht nicht in der Liste.').waitFor()
+  await dialog.getByRole('button', { name: 'Schließen' }).click()
+  if (inFront !== 'Kathrin') expect(await frontName(alice)).toBe(inFront)
+
+  await goTo(alice, 'Bewerten')
+  await alice.getByRole('button', { name: '3 Sterne' }).click()
+  await goTo(alice, 'Entdecken')
+  // Stars are safe from a stray tap; an unrated like can be taken back.
+  await alice.getByRole('button', { name: 'Name suchen' }).click()
+  await dialog.getByLabel('Welcher Name fällt dir ein?').fill('Kathrin')
+  await dialog.getByText('3 Sterne').waitFor()
+  expect(await heart.isDisabled()).toBe(true)
+  const katharina = dialog.getByRole('button', { name: 'Katharina gefällt mir', exact: true })
+  await dialog.getByLabel('Welcher Name fällt dir ein?').fill('Katharina')
+  await katharina.click()
+  await expect.poll(() => katharina.getAttribute('aria-pressed')).toBe('true')
+  await katharina.click()
+  await expect.poll(() => katharina.getAttribute('aria-pressed')).toBe('false')
+  await expect.poll(async () => (await pool.query(
+    `select n.name from private.swipes s join private.names n on n.id = s.name_id
+     where s.liked and n.name in ('Kathrin', 'Katharina') and s.stars = 3`)).rows).toEqual([{ name: 'Kathrin' }])
+})
+
 it('starts without a network once installed', async () => {
   await startSearch(alice)
   await alice.evaluate(() => navigator.serviceWorker.ready.then(() => {}))
@@ -242,6 +276,29 @@ it('starts without a network once installed', async () => {
   await alice.context().setOffline(true)
   await alice.reload()
   await alice.locator('.front').waitFor()
+})
+
+it('offers a new version while the app stays open', async () => {
+  await startSearch(alice)
+  await alice.evaluate(() => navigator.serviceWorker.ready.then(() => {}))
+  await expect.poll(() => alice.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true)
+  await goTo(alice, 'Mehr')
+  const search = alice.getByRole('button', { name: 'Nach Update suchen' })
+  await search.click()
+  await alice.getByText('Du hast die neueste Version.').waitFor()
+  const update = alice.getByRole('button', { name: 'Jetzt aktualisieren' })
+  expect(await update.count()).toBe(0)
+
+  // Twice, because the second update must be noticed as reliably as the first.
+  for (const version of [1, 2]) {
+    appendFileSync('dist/sw.js', `\n// version ${version}`)
+    if (version === 1) await search.click()
+    else await alice.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await update.waitFor()
+    await Promise.all([alice.waitForEvent('load'), update.click()])
+    await search.waitFor()
+    expect(await update.count()).toBe(0)
+  }
 })
 
 it('moves to a new phone by pasting the access link', async () => {

@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { language, UI_LANGUAGES } from '../i18n'
+import { appUpdate } from '../services/appUpdate'
 import { isPushSupported, pushApi } from '../services/pushApi'
 import { useUiStore } from '../stores/ui'
 import { useAction } from './useAction'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const ui = useUiStore()
 const { busy, run } = useAction()
 const pushSupported = isPushSupported()
 const pushEnabled = ref(false)
+const version = computed(() =>
+  new Date(__BUILD_TIME__).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' }))
 
 onMounted(async () => { if (pushSupported) pushEnabled.value = await pushApi.isEnabled() })
 
@@ -18,6 +21,12 @@ const togglePush = () => run(async () => {
   if (pushEnabled.value) await pushApi.disable()
   else if (!(await pushApi.enable(language.value))) ui.showToast(t('more.pushDenied'))
   pushEnabled.value = await pushApi.isEnabled()
+})
+
+const checkForUpdate = () => run(async () => {
+  const isReady = await appUpdate.check().catch(() => null)
+  if (isReady === null) ui.showToast(t('errors.offline'))
+  else if (!isReady) ui.showToast(t('update.latest'))
 })
 </script>
 
@@ -40,6 +49,8 @@ const togglePush = () => run(async () => {
       </select>
     </label>
     <button v-if="ui.installPrompt" class="button" @click="ui.install()">{{ $t('more.install') }}</button>
+    <button class="button" :disabled="busy" @click="checkForUpdate">{{ $t('update.check') }}</button>
+    <p class="soft small">{{ $t('update.version', { date: version }) }}</p>
   </section>
 </template>
 

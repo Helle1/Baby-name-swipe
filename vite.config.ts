@@ -5,6 +5,7 @@ import { APP_URL } from './scripts/app-url.ts'
 
 export default defineConfig({
   base: new URL(APP_URL).pathname,
+  define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     vue(),
     { name: 'app-url', transformIndexHtml: (html) => html.replaceAll('%APP_URL%', APP_URL) },
@@ -12,7 +13,7 @@ export default defineConfig({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
-      registerType: 'prompt',
+      injectRegister: false, // see src/services/appUpdate.ts
       injectManifest: { globPatterns: ['**/*.{js,css,html,woff2}', 'icons/*.png'] },
       manifest: {
         name: 'Baby Name Finder',

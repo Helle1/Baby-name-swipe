@@ -3,6 +3,7 @@
 Two people swipe through first names on their own phones, give stars, and see where they agree. Installable PWA in German and English, no login.
 
 - **Discover:** right = like, left = dislike. The 1,000 most frequent names come first, shuffled, then all the others.
+- **Search:** finds any name, including similar spellings, and likes it directly.
 - **Filter:** hides double names, rare names, lengths, first letters or single names while swiping. Kept per search on the device; likes, stars and matches stay untouched.
 - **Rate:** 1–5 stars for your own likes. Your partner never sees your stars.
 - **Results:** names you both gave 5 stars, names you both like, and your other likes.

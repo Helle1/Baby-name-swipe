@@ -81,14 +81,14 @@ function apply() {
       <label class="check"><input v-model="excludeSimilar" type="checkbox" />{{ $t('filter.excludeSimilar') }}</label>
     </form>
 
-    <div class="actions">
-      <p class="soft small" role="status">{{ $t('filter.matching', { total: n(matching.length), seen: n(seenCount) }) }}</p>
+    <template #footer>
+      <p class="soft small matching" role="status">{{ $t('filter.matching', { total: n(matching.length), seen: n(seenCount) }) }}</p>
       <button class="button primary" @click="apply">{{ $t('filter.apply', { count: n(matching.length - seenCount) }) }}</button>
-      <div class="row">
+      <div class="buttons">
         <button class="button compact" @click="draft = NO_FILTER">{{ $t('filter.reset') }}</button>
         <button class="button compact" @click="emit('close')">{{ $t('common.cancel') }}</button>
       </div>
-    </div>
+    </template>
   </BaseDialog>
 </template>
 
@@ -99,11 +99,7 @@ summary { min-height: 44px; padding: 10px 0; font-weight: 700; cursor: pointer; 
 ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 li { max-width: 100%; }
 li button { min-height: 44px; padding: 4px 14px; border: 0; border-radius: 22px; background: var(--sky-deep); overflow-wrap: anywhere; }
-.actions {
-  position: sticky; bottom: 0; display: grid; gap: 8px; margin: 0 -24px -24px; padding: 14px 24px 18px;
-  background: var(--paper); border-top: 1px solid var(--line);
-}
-.actions .row { flex-wrap: nowrap; }
-.actions .row .button { flex: 1; }
-.actions p { text-align: center; }
+.matching { text-align: center; }
+.buttons { display: flex; gap: 10px; }
+.buttons .button { flex: 1; }
 </style>

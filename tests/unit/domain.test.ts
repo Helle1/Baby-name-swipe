@@ -3,6 +3,7 @@ import { buildDeck } from '../../src/domain/deck'
 import { accessUrl, inviteUrl, nameSlug, parseLink } from '../../src/domain/links'
 import { addExcludedNames, countActiveCriteria, filterNames, NO_FILTER, type NameFilter } from '../../src/domain/nameFilter'
 import { parseNameFile, TEMPLATE_CSV, toCsv } from '../../src/domain/nameFile'
+import { createNameIndex, searchNames } from '../../src/domain/nameSearch'
 import { mergeRareSpellings } from '../../src/domain/nameVariants'
 import { findMatchNews, mergeSwipes, rankResults } from '../../src/domain/swipes'
 import type { BabyName, Match, Swipe } from '../../src/domain/types'
@@ -101,6 +102,27 @@ describe('filterNames', () => {
   it('counts active criteria and reads several names at once', () => {
     expect(countActiveCriteria({ ...NO_FILTER, minCount: 10, letterMode: 'only', excludedNames: ['Max'] })).toBe(2)
     expect(addExcludedNames(['Max'], ' max, Moritz,, ')).toEqual(['Max', 'Moritz'])
+  })
+})
+
+describe('searchNames', () => {
+  const names = ['Marie', 'Anna', 'Annika', 'Marianna', 'Sofie', 'Özlem', 'Anna-Lena', 'Анна'].map((name, id) => babyName(id, name))
+  names[0]!.variants = ['Mary']
+  const find = (query: string, limit = 10) => searchNames(createNameIndex(names), query, limit).map((name) => name.name)
+
+  it('ranks the exact name before beginnings and parts', () => {
+    expect(find(' anna ')).toEqual(['Anna', 'Anna-Lena', 'Marianna'])
+    expect(find('ann', 2)).toEqual(['Anna', 'Annika'])
+  })
+  it('finds other spellings and variants', () => {
+    expect(find('Sophie')).toEqual(['Sofie'])
+    expect(find('Sophi')).toEqual(['Sofie'])
+    expect(find('Mary')).toContain('Marie')
+    expect([find('ozlem'), find('Oezlem'), find('özlem')]).toEqual([['Özlem'], ['Özlem'], ['Özlem']])
+    expect(find('анна')).toEqual(['Анна'])
+  })
+  it('finds nothing for an empty or unknown name', () => {
+    expect([find(''), find(' - '), find('Xyz'), find('Aaa')]).toEqual([[], [], [], []])
   })
 })
 
