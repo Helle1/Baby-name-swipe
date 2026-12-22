@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import { accessUrl, inviteUrl, type AppLink } from '../domain/links'
 import { errorCode } from '../services/errors'
+import { isInstalled, isIos } from '../services/platform'
 import { appUrl } from '../services/share'
 import { useCoupleStore } from '../stores/couple'
 import { useUiStore } from '../stores/ui'
@@ -21,7 +22,7 @@ const confirmReplace = ref(false)
 
 const isInvite = computed(() => props.kind === 'invite')
 /** An installed iPhone app does not share its storage with Safari. */
-const needsInstallFirst = /iPhone|iPad|iPod/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches
+const needsInstallFirst = isIos && !isInstalled()
 
 async function open(replace: boolean) {
   busy.value = true

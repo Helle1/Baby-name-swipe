@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs'
 import type pg from 'pg'
-import { chromium, type Browser, type BrowserContext, type Page } from 'playwright-core'
+import { chromium, devices, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from 'playwright-core'
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
 import { parseNameFile } from '../../src/domain/nameFile'
 import { createDatabase, createUser } from '../db/database'
@@ -20,8 +20,9 @@ let alice: Page
 let bob: Page
 const contexts: BrowserContext[] = []
 
-async function openPhone(): Promise<Page> {
+async function openPhone(options: BrowserContextOptions = {}): Promise<Page> {
   const context = await browser.newContext({
+    ...options,
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'de-AT', hasTouch: true, isMobile: true,
   })
   contexts.push(context)
@@ -313,6 +314,45 @@ it('shows only names of a chosen style', async () => {
   await alice.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await alice.getByText(/987.654-mal vergeben/).waitFor()
   await pool.query('update private.names set count = $2 where name = $1', [filtered, count])
+})
+
+it('offers to install the app after a few names', async () => {
+  await startSearch(alice)
+  // Headless browsers never offer an installation themselves.
+  await alice.evaluate(() => {
+    const event = Object.assign(new Event('beforeinstallprompt'), {
+      prompt: async () => { document.title = 'prompted'; return { outcome: 'dismissed' } },
+    })
+    window.dispatchEvent(event)
+  })
+  const hint = alice.getByRole('complementary', { name: 'Als App aufs Handy?' })
+  for (let i = 0; i < 4; i++) await decide(alice, 'Gefällt mir nicht')
+  expect(await hint.count()).toBe(0)
+  await decide(alice, 'Gefällt mir nicht')
+  await hint.waitFor()
+  await screenshot(alice, '15-install')
+  await decide(alice, 'Gefällt mir') // The hint leaves the buttons free.
+  await hint.getByRole('button', { name: 'Installieren' }).click()
+  await expect.poll(() => alice.title()).toBe('prompted')
+  await hint.waitFor({ state: 'detached' })
+})
+
+it('explains the installation on an iPhone before the first search', async () => {
+  const iphone = await openPhone({ userAgent: devices['iPhone 15']!.userAgent })
+  await iphone.goto(APP)
+  const hint = iphone.getByRole('complementary', { name: 'Als App aufs Handy?' })
+  await screenshot(iphone, '16-install-iphone')
+  await hint.getByRole('button', { name: 'Später' }).click()
+  await startSearch(iphone)
+  for (let i = 0; i < 5; i++) await decide(iphone, 'Gefällt mir nicht')
+  expect(await hint.count()).toBe(0)
+  await iphone.evaluate(() => localStorage.removeItem('bnf-install-hint-paused-until'))
+  await iphone.reload()
+  await hint.getByRole('button', { name: 'So geht’s' }).click()
+  await hint.getByText('Wähle „Zum Home-Bildschirm“.').waitFor()
+  await screenshot(iphone, '17-install-steps')
+  await hint.getByRole('link', { name: 'Zum Zugangslink' }).click()
+  await iphone.getByRole('button', { name: 'Zugangslink erstellen' }).waitFor()
 })
 
 it('starts without a network once installed', async () => {

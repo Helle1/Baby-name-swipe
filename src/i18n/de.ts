@@ -124,6 +124,13 @@ export const de = {
     deleteText: 'Deine Likes, Sterne und Matches werden endgültig gelöscht. Dein Partner behält nur seine eigenen Likes und Sterne.',
     deleteAccept: 'Endgültig löschen', source: 'Vornamen: Statistik Austria',
   },
+  install: {
+    title: 'Als App aufs Handy?', accept: 'Installieren', later: 'Später', iosHow: 'So geht’s',
+    iosAccess: 'Kopiere unter „Mehr“ deinen Zugangslink. Die installierte App beginnt leer.',
+    iosShare: 'Tippe in Safari auf „Teilen“.', iosAdd: 'Wähle „Zum Home-Bildschirm“.',
+    iosFresh: 'Öffne die App vom Home-Bildschirm und starte deine Suche erst dort.',
+    iosPaste: 'Öffne die App vom Home-Bildschirm und füge den Link dort ein.', iosToAccess: 'Zum Zugangslink',
+  },
   update: { text: 'Es gibt eine neue Version.', action: 'Jetzt aktualisieren', check: 'Nach Update suchen', latest: 'Du hast die neueste Version.', version: 'Version vom {date}' },
   help: {
     title: 'So geht’s',

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import AppNav from './components/AppNav.vue'
+import InstallHint from './components/InstallHint.vue'
 import MatchDialog from './components/MatchDialog.vue'
 import UpdateBanner from './components/UpdateBanner.vue'
 import { language } from './i18n'
@@ -72,6 +73,7 @@ onBeforeUnmount(() => {
     <UpdateBanner />
     <RouterView />
     <AppNav v-if="showNav" />
+    <InstallHint />
     <MatchDialog v-if="showNav" />
     <div class="toast" role="status" :class="{ visible: ui.toast }">{{ ui.toast }}</div>
   </div>

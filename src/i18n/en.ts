@@ -126,6 +126,13 @@ export const en: Messages = {
     deleteText: 'Your likes, stars and matches are deleted permanently. Your partner only keeps their own likes and stars.',
     deleteAccept: 'Delete permanently', source: 'First names: Statistics Austria',
   },
+  install: {
+    title: 'Get it as an app?', accept: 'Install', later: 'Later', iosHow: 'How to',
+    iosAccess: 'Copy your access link under “More”. The installed app starts empty.',
+    iosShare: 'In Safari, tap “Share”.', iosAdd: 'Choose “Add to Home Screen”.',
+    iosFresh: 'Open the app from your Home Screen and start your search there.',
+    iosPaste: 'Open the app from your Home Screen and paste the link there.', iosToAccess: 'Go to access link',
+  },
   update: { text: 'A new version is available.', action: 'Update now', check: 'Check for updates', latest: 'You have the latest version.', version: 'Version of {date}' },
   help: {
     title: 'How it works',
