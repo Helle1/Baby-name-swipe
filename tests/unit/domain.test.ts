@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildDeck } from '../../src/domain/deck'
 import { accessUrl, inviteUrl, nameSlug, parseLink } from '../../src/domain/links'
+import { addExcludedNames, countActiveCriteria, filterNames, NO_FILTER, type NameFilter } from '../../src/domain/nameFilter'
 import { parseNameFile, TEMPLATE_CSV, toCsv } from '../../src/domain/nameFile'
 import { mergeRareSpellings } from '../../src/domain/nameVariants'
 import { findMatchNews, mergeSwipes, rankResults } from '../../src/domain/swipes'
@@ -71,6 +72,35 @@ describe('buildDeck', () => {
     const before = buildDeck(names, 7).map((name) => name.id)
     const after = buildDeck([...names, babyName(9999)], 7).map((name) => name.id)
     expect(after.filter((id) => id !== 9999)).toEqual(before)
+  })
+})
+
+describe('filterNames', () => {
+  const list: [string, number][] = [
+    ['Anna', 33000], ['Anna-Maria', 900], ['Sophie', 9000], ['Sofie', 800], ['Özlem', 60], ['Ea', 3], ['Alexandra', 0]]
+  const names = list.map(([name, count], id) => ({ ...babyName(id, name), count }))
+  const shown = (filter: Partial<NameFilter>) => filterNames(names, { ...NO_FILTER, ...filter }).map((name) => name.name)
+
+  it('shows everything by default', () => expect(shown({})).toHaveLength(names.length))
+  it('hides double names', () => expect(shown({ hideDoubleNames: true })).not.toContain('Anna-Maria'))
+  it('hides rare names but keeps names without a count', () => {
+    expect(shown({ minCount: 100 })).toEqual(['Anna', 'Anna-Maria', 'Sophie', 'Sofie', 'Alexandra'])
+  })
+  it('keeps the chosen lengths, counting letters only', () => {
+    expect(shown({ lengths: ['short'] })).toEqual(['Anna', 'Ea'])
+    expect(shown({ lengths: ['short', 'long'] })).toEqual(['Anna', 'Anna-Maria', 'Ea', 'Alexandra'])
+  })
+  it('hides or keeps first letters and files umlauts under the plain letter', () => {
+    expect(shown({ letters: ['A', 'O'] })).toEqual(['Sophie', 'Sofie', 'Ea'])
+    expect(shown({ letters: ['O'], letterMode: 'only' })).toEqual(['Özlem'])
+  })
+  it('excludes single names, with or without similar spellings', () => {
+    expect(shown({ excludedNames: ['sophie', 'anna'], excludeSimilar: false })).toEqual(['Anna-Maria', 'Sofie', 'Özlem', 'Ea', 'Alexandra'])
+    expect(shown({ excludedNames: ['Sophie'] })).not.toContain('Sofie')
+  })
+  it('counts active criteria and reads several names at once', () => {
+    expect(countActiveCriteria({ ...NO_FILTER, minCount: 10, letterMode: 'only', excludedNames: ['Max'] })).toBe(2)
+    expect(addExcludedNames(['Max'], ' max, Moritz,, ')).toEqual(['Max', 'Moritz'])
   })
 })
 

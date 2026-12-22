@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import { buildDeck } from '../domain/deck'
+import { filterNames, NO_FILTER, type NameFilter } from '../domain/nameFilter'
 import { findMatchNews, isDecided, mergeSwipes, rankResults, type MatchNews } from '../domain/swipes'
 import { gendersOf, type BabyName, type Gender, type Match, type Search, type Stars, type Swipe } from '../domain/types'
 import { coupleApi } from '../services/coupleApi'
@@ -23,6 +24,7 @@ export const useNamesStore = defineStore('names', () => {
   const swipes = shallowRef<Map<number, Swipe>>(new Map())
   const matches = shallowRef<Match[]>([])
   const gender = ref<Gender>('girl')
+  const filter = shallowRef<NameFilter>(NO_FILTER)
   const news = ref<(MatchNews & { name: BabyName })[]>([])
   const undoStack = shallowRef<number[]>([])
   const isReady = ref(false)
@@ -38,15 +40,17 @@ export const useNamesStore = defineStore('names', () => {
     if (!search.value) return []
     return buildDeck(names.value.filter((name) => name.gender === gender.value), search.value.shuffleSeed)
   })
+  /** Filtered after shuffling, so partners with different filters still share the order. */
+  const visibleDeck = computed(() => filterNames(deck.value, filter.value))
   const upcoming = computed(() => {
     const next: BabyName[] = []
-    for (const name of deck.value) {
+    for (const name of visibleDeck.value) {
       if (!isDecided(swipes.value.get(name.id))) next.push(name)
       if (next.length === 2) break
     }
     return next
   })
-  const decidedCount = computed(() => deck.value.filter((name) => isDecided(swipes.value.get(name.id))).length)
+  const decidedCount = computed(() => visibleDeck.value.filter((name) => isDecided(swipes.value.get(name.id))).length)
   const results = computed(() =>
     rankResults(names.value.filter((name) => name.gender === gender.value), swipes.value, matches.value))
   const liked = computed(() =>
@@ -60,8 +64,9 @@ export const useNamesStore = defineStore('names', () => {
       return
     }
     isReady.value = false
-    const stored = await localStore.getSearch(next.id)
+    const [stored, storedFilter] = await Promise.all([localStore.getSearch(next.id), localStore.getFilter(next.id)])
     search.value = next
+    filter.value = { ...NO_FILTER, ...storedFilter }
     swipes.value = new Map(stored?.swipes.map((swipe) => [swipe.nameId, swipe]))
     pending = new Set(stored?.pending)
     matches.value = stored?.matches ?? []
@@ -123,6 +128,14 @@ export const useNamesStore = defineStore('names', () => {
     if (nameId === undefined) return
     undoStack.value = undoStack.value.slice(0, -1)
     change(nameId, null, null)
+  }
+
+  function setFilter(next: NameFilter): void {
+    if (!search.value) return
+    filter.value = next
+    // Undoing a name the filter now hides would remove a decision unseen.
+    undoStack.value = []
+    void localStore.setFilter(search.value.id, next)
   }
 
   const rate = (nameId: number, stars: Stars) => change(nameId, true, stars)
@@ -202,7 +215,7 @@ export const useNamesStore = defineStore('names', () => {
   const dismissNews = () => { news.value = news.value.slice(1) }
 
   return {
-    search, names, swipes, gender, news, isReady, upcoming, deck, decidedCount, results, liked, unratedCount, canUndo,
-    open, close, loadNames, decide, undo, rate, unlike, reload, dismissNews,
+    search, names, swipes, gender, news, isReady, filter, upcoming, deck, visibleDeck, decidedCount, results, liked, unratedCount, canUndo,
+    open, close, loadNames, setFilter, decide, undo, rate, unlike, reload, dismissNews,
   }
 })

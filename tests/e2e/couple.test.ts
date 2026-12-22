@@ -151,6 +151,73 @@ it('swipes by dragging, undoes, and keeps offline swipes until the network retur
   }).toBe(2)
 })
 
+it('filters names without touching likes, stars and matches', async () => {
+  await startSearch(alice)
+  await bob.goto(await createInvite(alice))
+  await bob.getByRole('button', { name: 'Mitmachen' }).click()
+  await alice.getByText('Ihr sucht zu zweit.').waitFor()
+  await goTo(alice, 'Entdecken')
+  const matched = await decide(alice, 'Gefällt mir')
+  await decide(bob, 'Gefällt mir')
+  await alice.getByRole('dialog').getByRole('button', { name: 'Weiter' }).click()
+  await goTo(alice, 'Bewerten')
+  await alice.getByRole('button', { name: '4 Sterne' }).click()
+  await goTo(alice, 'Entdecken')
+  const skipped = await decide(alice, 'Gefällt mir nicht')
+  // Swipes are sent in the background.
+  await expect.poll(async () => (await pool.query(
+    `select 1 from private.swipes s join private.names n on n.id = s.name_id
+     where (n.name = $1 and s.stars = 4) or (n.name = $2 and not s.liked)`, [matched, skipped])).rowCount).toBe(2)
+  const before = await pool.query('select * from private.swipes order by name_id, member_id')
+
+  const excluded = await frontName(alice)
+  await alice.getByRole('button', { name: 'Filter', exact: true }).click()
+  const dialog = alice.getByRole('dialog', { name: 'Namen filtern' })
+  await dialog.getByLabel('Doppelnamen ausblenden').check()
+  await dialog.getByRole('radio', { name: 'Ab 100' }).check()
+  await screenshot(alice, '9-filter')
+  await dialog.getByText('Anfangsbuchstaben').click()
+  await dialog.getByRole('checkbox', { name: matched[0]!, exact: true }).check()
+  await dialog.getByRole('checkbox', { name: skipped[0]!, exact: true }).check()
+  await dialog.getByRole('checkbox', { name: excluded[0]!, exact: true }).check()
+  await dialog.getByLabel('Bestimmte Namen ausschließen').fill('Emma, Max')
+  await dialog.getByRole('button', { name: 'Ausschließen', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Emma wieder zulassen' }).waitFor()
+  await screenshot(alice, '10-filter-letters')
+  await dialog.getByRole('button', { name: /Namen anzeigen/ }).click()
+
+  await alice.getByRole('button', { name: 'Filter (4)' }).waitFor()
+  await screenshot(alice, '11-filtered')
+  expect([matched[0], skipped[0], excluded[0]]).not.toContain((await frontName(alice))[0])
+  await alice.reload()
+  await alice.getByRole('button', { name: 'Filter (4)' }).waitFor()
+  await goTo(alice, 'Ergebnisse')
+  await alice.getByText(matched, { exact: true }).waitFor()
+  expect((await pool.query('select * from private.swipes order by name_id, member_id')).rows).toEqual(before.rows)
+
+  // Turning the filter off brings the hidden name back in its old place.
+  await goTo(alice, 'Entdecken')
+  await alice.getByRole('button', { name: 'Filter (4)' }).click()
+  await dialog.getByRole('button', { name: 'Zurücksetzen' }).click()
+  await dialog.getByRole('button', { name: /Namen anzeigen/ }).click()
+  await alice.getByRole('button', { name: 'Filter', exact: true }).waitFor()
+  expect(await frontName(alice)).toBe(excluded)
+  // Bob is not affected by Alice's filter.
+  await bob.getByRole('button', { name: 'Filter', exact: true }).waitFor({ state: 'attached' })
+
+  // A filter that leaves nothing offers a way out.
+  await alice.getByRole('button', { name: 'Filter', exact: true }).click()
+  await dialog.getByText('Anfangsbuchstaben').click()
+  await dialog.getByRole('radio', { name: 'Nur diese' }).check()
+  await dialog.getByRole('checkbox', { name: 'X', exact: true }).check()
+  await dialog.getByRole('radio', { name: 'Ab 100' }).check()
+  await dialog.getByRole('checkbox', { name: 'Bis 4' }).check()
+  await dialog.getByRole('button', { name: /^0 Namen anzeigen/ }).click()
+  await alice.getByText('Keine weiteren Namen mit diesem Filter').waitFor()
+  await alice.getByRole('button', { name: 'Zurücksetzen' }).click()
+  await alice.locator('.front').waitFor()
+})
+
 it('starts without a network once installed', async () => {
   await startSearch(alice)
   await alice.evaluate(() => navigator.serviceWorker.ready.then(() => {}))

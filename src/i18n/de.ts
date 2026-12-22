@@ -43,6 +43,19 @@ export const de = {
     emptyTitle: 'Diese Liste kommt noch', emptyText: 'Für diese Auswahl gibt es noch keine Namen.',
     offlineTitle: 'Namen konnten nicht geladen werden', offlineText: 'Prüfe deine Internetverbindung.',
   },
+  filter: {
+    open: 'Filter', openActive: 'Filter ({count})', title: 'Namen filtern',
+    hint: 'Der Filter blendet Namen nur beim Wischen aus. Deine Likes, Sterne und Matches bleiben. Dein Partner sieht deinen Filter nicht. Je mehr du ausblendest, desto weniger Übereinstimmungen könnt ihr finden.',
+    hideDoubleNames: 'Doppelnamen ausblenden',
+    frequency: 'Wie oft in Österreich vergeben?', all: 'Alle', minCount: 'Ab {count}',
+    length: 'Nur diese Längen (Buchstaben)', lengths: { short: 'Bis 4', medium: '5 bis 7', long: 'Ab 8' },
+    letters: 'Anfangsbuchstaben', letterMode: 'Gewählte Buchstaben', letterModes: { hide: 'Ausblenden', only: 'Nur diese' },
+    letterChoice: 'Buchstaben',
+    excluded: 'Bestimmte Namen ausschließen', excludedPlaceholder: 'z. B. Sophie, Max', exclude: 'Ausschließen',
+    include: '{name} wieder zulassen', excludeSimilar: 'Auch ähnliche Schreibweisen',
+    apply: '{count} Namen anzeigen', reset: 'Zurücksetzen', change: 'Filter ändern',
+    doneTitle: 'Keine weiteren Namen mit diesem Filter', doneText: 'Lockere den Filter, um mehr Namen zu sehen.',
+  },
   name: {
     origin: 'Herkunft', meaning: 'Bedeutung', variants: 'Auch', count: 'Seit 1984 in Österreich {count}-mal vergeben',
     noInfo: 'Zur Bedeutung gibt es noch keinen Eintrag.', share: 'Name teilen',
@@ -99,6 +112,7 @@ export const de = {
     title: 'So geht’s',
     steps: [
       { title: 'Wischen', text: 'Nach rechts, wenn dir ein Name gefällt, nach links, wenn nicht. Die Knöpfe darunter machen dasselbe. Zuerst kommen die 1.000 häufigsten Namen in zufälliger Reihenfolge, danach alle anderen.' },
+      { title: 'Filtern', text: 'Über „Filter“ blendest du beim Wischen zum Beispiel Doppelnamen, seltene oder bestimmte Namen aus. Deine Bewertungen und Matches bleiben erhalten. Der Filter gilt nur für dich, nur für diese Suche und nur auf diesem Gerät.' },
       { title: 'Partner einladen', text: 'Unter „Mehr“ erstellst du einen Einladungslink. Er gilt für genau eine Person. Ihr könnt gleichzeitig oder zu verschiedenen Zeiten wischen.' },
       { title: 'Sterne vergeben', text: 'Unter „Bewerten“ gibst du deinen Lieblingsnamen 1 bis 5 Sterne. Dein Partner sieht deine Sterne nie.' },
       { title: 'Einig werden', text: 'Gefällt ein Name euch beiden, seht ihr ihn beide unter „Ergebnisse“. Gebt ihr beide 5 Sterne, steht er ganz oben.' },

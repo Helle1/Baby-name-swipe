@@ -45,6 +45,19 @@ export const en: Messages = {
     emptyTitle: 'This list is on its way', emptyText: 'There are no names for this selection yet.',
     offlineTitle: 'Couldn’t load the names', offlineText: 'Check your internet connection.',
   },
+  filter: {
+    open: 'Filter', openActive: 'Filter ({count})', title: 'Filter names',
+    hint: 'The filter only hides names while you swipe. Your likes, stars and matches stay. Your partner can’t see your filter. The more you hide, the fewer matches you can find.',
+    hideDoubleNames: 'Hide double names',
+    frequency: 'How often given in Austria?', all: 'All', minCount: '{count}+',
+    length: 'Only these lengths (letters)', lengths: { short: 'Up to 4', medium: '5 to 7', long: '8 or more' },
+    letters: 'First letters', letterMode: 'Selected letters', letterModes: { hide: 'Hide', only: 'Only these' },
+    letterChoice: 'Letters',
+    excluded: 'Exclude certain names', excludedPlaceholder: 'e.g. Sophie, Max', exclude: 'Exclude',
+    include: 'Allow {name} again', excludeSimilar: 'Similar spellings too',
+    apply: 'Show {count} names', reset: 'Reset', change: 'Change filter',
+    doneTitle: 'No more names with this filter', doneText: 'Loosen the filter to see more names.',
+  },
   name: {
     origin: 'Origin', meaning: 'Meaning', variants: 'Also', count: 'Given {count} times in Austria since 1984',
     noInfo: 'There is no entry on the meaning yet.', share: 'Share name',
@@ -101,6 +114,7 @@ export const en: Messages = {
     title: 'How it works',
     steps: [
       { title: 'Swipe', text: 'Right if you like a name, left if you don’t. The buttons below do the same. The 1,000 most frequent names come first in random order, then all the others.' },
+      { title: 'Filter', text: 'Use “Filter” to hide double names, rare names or particular names while you swipe. Your ratings and matches stay. The filter applies only to you, to this search and to this device.' },
       { title: 'Invite your partner', text: 'Create an invitation link under “More”. It works for exactly one person. You can swipe at the same time or whenever you like.' },
       { title: 'Give stars', text: 'Under “Rate” you give your favourites 1 to 5 stars. Your partner never sees your stars.' },
       { title: 'Agree', text: 'When you both like a name, you both see it under “Results”. If you both give 5 stars, it goes to the top.' },

@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import FilterDialog from '../components/FilterDialog.vue'
 import NameInfo from '../components/NameInfo.vue'
 import SearchHeader from '../components/SearchHeader.vue'
 import ShareNameButton from '../components/ShareNameButton.vue'
 import SwipeStage from '../components/SwipeStage.vue'
+import { countActiveCriteria, NO_FILTER } from '../domain/nameFilter'
 import { useNamesStore } from '../stores/names'
 
 const names = useNamesStore()
 const stage = useTemplateRef('stage')
 const showInfo = ref(false)
+const showFilter = ref(false)
 
 const current = computed(() => names.upcoming[0])
+const activeCriteria = computed(() => countActiveCriteria(names.filter))
 /** The server has names for this list, but they could not be loaded. */
 const isMissingOffline = ref(false)
 
@@ -37,7 +41,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <template>
   <main class="page">
-    <SearchHeader />
+    <SearchHeader>
+      <button v-if="names.deck.length" class="button compact filter" :class="{ primary: activeCriteria }" @click="showFilter = true">
+        {{ activeCriteria ? $t('filter.openActive', { count: activeCriteria }) : $t('filter.open') }}
+      </button>
+    </SearchHeader>
     <p v-if="!names.isReady" class="soft" role="status">{{ $t('common.loading') }}</p>
 
     <template v-else-if="current">
@@ -62,12 +70,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       </div>
       <div v-if="showInfo" class="panel"><NameInfo :name="current" /></div>
       <p class="soft small progress">
-        {{ $t('swipe.progress', { done: $n(names.decidedCount), total: $n(names.deck.length) }) }}
+        {{ $t('swipe.progress', { done: $n(names.decidedCount), total: $n(names.visibleDeck.length) }) }}
       </p>
     </template>
 
     <section v-else class="panel stack">
-      <template v-if="names.deck.length">
+      <template v-if="names.deck.length && activeCriteria">
+        <h2>{{ $t('filter.doneTitle') }}</h2>
+        <p>{{ $t('filter.doneText') }}</p>
+        <button class="button primary" @click="showFilter = true">{{ $t('filter.change') }}</button>
+        <button class="button" @click="names.setFilter(NO_FILTER)">{{ $t('filter.reset') }}</button>
+      </template>
+      <template v-else-if="names.deck.length">
         <h2>{{ $t('swipe.doneTitle') }}</h2>
         <p>{{ $t('swipe.doneText') }}</p>
         <RouterLink class="button primary" to="/rate">{{ $t('nav.rate') }}</RouterLink>
@@ -82,11 +96,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <p>{{ $t('swipe.emptyText') }}</p>
       </template>
     </section>
+    <FilterDialog v-if="showFilter" @close="showFilter = false" />
   </main>
 </template>
 
 <style scoped>
 .page { overflow-x: clip; gap: 16px; }
+.filter { flex: none; }
 .actions { display: flex; justify-content: center; align-items: center; gap: 22px; }
 .round { display: grid; place-content: center; width: 72px; height: 72px; border: 0; border-radius: 50%; background: var(--paper); box-shadow: var(--shadow); }
 .round svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }

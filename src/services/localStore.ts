@@ -1,4 +1,5 @@
 import { clear, createStore, get, set } from 'idb-keyval'
+import type { NameFilter } from '../domain/nameFilter'
 import type { Catalog, CoupleState, Gender, Match, Swipe } from '../domain/types'
 
 export interface StoredSearch {
@@ -20,5 +21,8 @@ export const localStore = {
   setCatalog: (locale: string, gender: Gender, catalog: Catalog) => set(catalogKey(locale, gender), catalog, store),
   getSearch: (id: string) => get<StoredSearch>(`search:${id}`, store),
   setSearch: (id: string, search: StoredSearch) => set(`search:${id}`, search, store),
+  /** Filters stay on this device; the partner never learns about them. */
+  getFilter: (searchId: string) => get<Partial<NameFilter>>(`filter:${searchId}`, store),
+  setFilter: (searchId: string, filter: NameFilter) => set(`filter:${searchId}`, filter, store),
   clear: () => clear(store),
 }
