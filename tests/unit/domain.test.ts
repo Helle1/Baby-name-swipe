@@ -41,7 +41,7 @@ describe('name files', () => {
     const { records, invalidLines } = parseNameFile(TEMPLATE_CSV)
     expect(invalidLines).toEqual([])
     expect(records[0]).toEqual({
-      name: 'Anna', count: 39543, variants: ['Ánna'],
+      name: 'Anna', count: 39543, variants: ['Ánna'], styles: ['german', 'italian', 'slavic', 'christian'],
       texts: {
         de: { origin: 'Hebräisch', meaning: 'die Begnadete, Form von Hannah' },
         en: { origin: 'Hebrew', meaning: 'favour, grace, form of Hannah' },
@@ -98,6 +98,19 @@ describe('filterNames', () => {
   it('excludes single names, with or without similar spellings', () => {
     expect(shown({ excludedNames: ['sophie', 'anna'], excludeSimilar: false })).toEqual(['Anna-Maria', 'Sofie', 'Özlem', 'Ea', 'Alexandra'])
     expect(shown({ excludedNames: ['Sophie'] })).not.toContain('Sofie')
+  })
+  it('filters by style and tradition, and by default leaves out names of unknown style', () => {
+    const styled = Object.entries({
+      Luca: ['italian', 'german'], Marie: ['french', 'christian'], Adam: ['english', 'christian', 'muslim'], Ali: ['turkish', 'muslim'], Xy: [],
+    }).map(([name, styles], id) => ({ ...babyName(id, name), styles }))
+    const old = babyName(9, 'Old') // stored by a version without styles
+    const find = (filter: Partial<NameFilter>) => filterNames([...styled, old], { ...NO_FILTER, ...filter }).map((name) => name.name)
+    expect(find({ styles: ['italian', 'french'] })).toEqual(['Luca', 'Marie'])
+    expect(find({ styles: ['italian'], includeUnassigned: true })).toEqual(['Luca', 'Xy', 'Old'])
+    expect(find({ styles: ['german', 'turkish'], styleMode: 'hide' })).toEqual(['Marie', 'Adam', 'Xy', 'Old'])
+    expect(find({ traditions: ['christian'] })).toEqual(['Marie', 'Adam'])
+    expect(find({ traditions: ['none', 'muslim'] })).toEqual(['Luca', 'Adam', 'Ali'])
+    expect(find({ styles: ['english', 'french'], traditions: ['muslim'] })).toEqual(['Adam'])
   })
   it('counts active criteria and reads several names at once', () => {
     expect(countActiveCriteria({ ...NO_FILTER, minCount: 10, letterMode: 'only', excludedNames: ['Max'] })).toBe(2)

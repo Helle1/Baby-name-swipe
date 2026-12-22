@@ -1,7 +1,10 @@
+import { isKnownStyle } from './nameStyles.ts'
+
 /**
  * The import format for name lists: a semicolon-separated file that Excel opens
  * directly. Only "name" is required. Texts per language use the columns
- * origin_<language> and meaning_<language>, e.g. origin_de.
+ * origin_<language> and meaning_<language>, e.g. origin_de. "styles" holds the
+ * comma-separated codes from nameStyles.ts; unknown codes are ignored.
  */
 export interface NameText {
   origin: string
@@ -12,6 +15,7 @@ export interface NameRecord {
   name: string
   count: number
   variants: string[]
+  styles: string[]
   texts: Record<string, NameText>
 }
 
@@ -22,9 +26,9 @@ export interface ParsedNameFile {
 }
 
 export const TEMPLATE_CSV = [
-  'name;count;variants;origin_de;meaning_de;origin_en;meaning_en',
-  'Anna;39543;Ánna;Hebräisch;die Begnadete, Form von Hannah;Hebrew;favour, grace, form of Hannah',
-  'Beispielname;12;;;;;',
+  'name;count;variants;styles;origin_de;meaning_de;origin_en;meaning_en',
+  'Anna;39543;Ánna;german,italian,slavic,christian;Hebräisch;die Begnadete, Form von Hannah;Hebrew;favour, grace, form of Hannah',
+  'Beispielname;12;;;;;;',
 ].join('\r\n')
 
 const LIST_LINE = /^(.+?)\s*\(([\d.]+)\)$/
@@ -52,7 +56,7 @@ export function parseNameFile(content: string): ParsedNameFile {
 function parseListLine(line: string): NameRecord | null {
   const match = LIST_LINE.exec(line.trim())
   const name = cleanName(match?.[1] ?? line)
-  return name ? { name, count: parseCount(match?.[2] ?? ''), variants: [], texts: {} } : null
+  return name ? { name, count: parseCount(match?.[2] ?? ''), variants: [], styles: [], texts: {} } : null
 }
 
 function parseCsvRecord(cells: string[], columns: string[]): NameRecord | null {
@@ -68,8 +72,8 @@ function parseCsvRecord(cells: string[], columns: string[]): NameRecord | null {
     const text = { origin: cell(`origin_${language}`), meaning: cell(`meaning_${language}`) }
     if (text.origin || text.meaning) texts[language] = text
   }
-  const variants = cell('variants').split(',').map((variant) => variant.trim()).filter(Boolean)
-  return { name, count, variants, texts }
+  const list = (column: string) => cell(column).split(',').map((value) => value.trim()).filter(Boolean)
+  return { name, count, variants: list('variants'), styles: list('styles').filter(isKnownStyle), texts }
 }
 
 function cleanName(value: string): string | null {
@@ -108,11 +112,12 @@ function splitCsvLine(line: string, separator: string): string[] {
 }
 
 export function toCsv(records: readonly NameRecord[], languages: readonly string[]): string {
-  const header = ['name', 'count', 'variants', ...languages.flatMap((l) => [`origin_${l}`, `meaning_${l}`])]
+  const header = ['name', 'count', 'variants', 'styles', ...languages.flatMap((l) => [`origin_${l}`, `meaning_${l}`])]
   const rows = records.map((record) => [
     record.name,
     record.count ? String(record.count) : '',
     record.variants.join(','),
+    record.styles.join(','),
     ...languages.flatMap((l) => [record.texts[l]?.origin ?? '', record.texts[l]?.meaning ?? '']),
   ])
   return [header, ...rows].map((row) => row.map(quoteCell).join(';')).join('\n') + '\n'

@@ -3,7 +3,7 @@ import { captchaTokenOrFail } from './captcha'
 import { toApiError } from './errors'
 import { supabase } from './supabase'
 
-type CatalogRow = [id: number, name: string, count: number, variants: string[], texts: Record<string, [string, string]>]
+type CatalogRow = [id: number, name: string, count: number, variants: string[], texts: Record<string, [string, string]>, styles?: string[]]
 
 export interface NewSearch {
   label: string
@@ -62,8 +62,8 @@ export const coupleApi = {
     if (!catalog) return { version: 0, names: [] }
     return {
       version: catalog.version,
-      names: catalog.names.map(([id, name, count, variants, texts]) => ({
-        id, name, count, gender, variants,
+      names: catalog.names.map(([id, name, count, variants, texts, styles]) => ({
+        id, name, count, gender, variants, styles,
         texts: Object.fromEntries(
           Object.entries(texts).map(([language, [origin, meaning]]) => [language, { origin, meaning }]),
         ),

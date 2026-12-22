@@ -4,7 +4,7 @@ Two people swipe through first names on their own phones, give stars, and see wh
 
 - **Discover:** right = like, left = dislike. The 1,000 most frequent names come first, shuffled, then all the others.
 - **Search:** finds any name, including similar spellings, and likes it directly.
-- **Filter:** hides double names, rare names, lengths, first letters or single names while swiping. Kept per search on the device; likes, stars and matches stay untouched.
+- **Filter:** by style (Italian, French, …) and tradition, double names, rarity, length, first letter or single names while swiping. Kept per search on the device; likes, stars and matches stay untouched.
 - **Rate:** 1–5 stars for your own likes. Your partner never sees your stars.
 - **Results:** names you both gave 5 stars, names you both like, and your other likes.
 - **Together:** an invitation link for exactly one partner, live matches, optional push notifications, one search per child.
@@ -47,14 +47,14 @@ The end-to-end test uses the installed Chrome, or the browser in `CHROMIUM_PATH`
 Upload lists on the admin page as a semicolon-separated CSV file:
 
 ```csv
-name;count;variants;origin_de;meaning_de;origin_en;meaning_en
-Anna;39543;Ánna;Hebräisch;die Begnadete, Form von Hannah;Hebrew;favour, grace, form of Hannah
+name;count;variants;styles;origin_de;meaning_de;origin_en;meaning_en
+Anna;39543;Ánna;german,italian,slavic,christian;Hebräisch;die Begnadete, Form von Hannah;Hebrew;favour, grace, form of Hannah
 ```
 
-Only `name` is required. Spellings that occur fewer than 50 times can be merged into the closest common spelling during the import. Preview pages for shared names are built from `data/names`, so names that were only uploaded share a link to the app instead.
+Only `name` is required. `styles` takes the codes from `src/domain/nameStyles.ts`. Spellings that occur fewer than 50 times can be merged into the closest common spelling during the import. Preview pages for shared names are built from `data/names`, so names that were only uploaded share a link to the app instead.
 
 To add a language for the interface, add a file in `src/i18n` and list it in `src/i18n/index.ts`.
 
 ## Data
 
-First names and counts: Statistics Austria (Statistik Austria), first names 1984–2025, spelling variants merged. The meanings are drafts and only partly checked against sources.
+First names and counts: Statistics Austria (Statistik Austria), first names 1984–2025, spelling variants merged. The meanings and styles are drafts and only partly checked against sources.

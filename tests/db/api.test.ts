@@ -23,7 +23,7 @@ async function join(user: string, inviter = alice, replacePartner = false) {
 beforeAll(async () => {
   pool = await createDatabase('names_api_test')
   await pool.query(`select private.import_names('de', 'girl', '[
-    {"name": "Anna", "count": 9, "variants": ["Ana"], "texts": {"de": {"origin": "Hebräisch", "meaning": "Gnade"}}},
+    {"name": "Anna", "count": 9, "variants": ["Ana"], "styles": ["german", "christian"], "texts": {"de": {"origin": "Hebräisch", "meaning": "Gnade"}}},
     {"name": "Lena", "count": 8}, {"name": "Mia", "count": 7}]', false)`)
   names = (await pool.query('select id from private.names order by count desc')).rows.map((row) => Number(row.id))
 })
@@ -209,21 +209,21 @@ describe('access control', () => {
 })
 
 describe('catalog', () => {
-  it('returns names with variants and texts', async () => {
+  it('returns names with variants, texts and styles', async () => {
     const catalog = await call(alice, 'get_catalog', { p_locale: 'de', p_gender: 'girl' })
-    expect(catalog.names[0]).toEqual([names[0], 'Anna', 9, ['Ana'], { de: ['Hebräisch', 'Gnade'] }])
+    expect(catalog.names[0]).toEqual([names[0], 'Anna', 9, ['Ana'], { de: ['Hebräisch', 'Gnade'] }, ['german', 'christian']])
   })
 
-  it('updates, adds and hides names on import without losing texts or ids', async () => {
+  it('updates, adds and hides names on import without losing texts, styles or ids', async () => {
     const admin = await createUser(pool, 'admin@example.org')
     await pool.query('insert into private.admins values ($1)', [admin])
     const importBoys = (list: object[], replace: boolean) =>
       call(admin, 'admin_import_names', { p_locale: 'de', p_gender: 'boy', p_names: list, p_replace: replace })
-    await importBoys([{ name: 'Paul', count: 3, texts: { de: { origin: 'Lateinisch', meaning: 'klein' } } }, { name: 'Jan' }], false)
+    await importBoys([{ name: 'Paul', count: 3, styles: ['french'], texts: { de: { origin: 'Lateinisch', meaning: 'klein' } } }, { name: 'Jan' }], false)
     const before = await call(alice, 'get_catalog', { p_locale: 'de', p_gender: 'boy' })
     expect(await importBoys([{ name: 'Paul', count: 5 }], true)).toBe(1)
     const after = await call(alice, 'get_catalog', { p_locale: 'de', p_gender: 'boy' })
-    expect(after.names).toEqual([[before.names[0][0], 'Paul', 5, [], { de: ['Lateinisch', 'klein'] }]])
+    expect(after.names).toEqual([[before.names[0][0], 'Paul', 5, [], { de: ['Lateinisch', 'klein'] }, ['french']]])
     expect(after.version).toBe(before.version + 1)
     expect((await call(admin, 'admin_overview')).catalogs[0]).toMatchObject({ gender: 'boy', names: 1, withMeaning: 1 })
   })

@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { addExcludedNames, filterNames, LETTERS, MIN_COUNTS, NAME_LENGTHS, NO_FILTER, type NameFilter } from '../domain/nameFilter'
+import {
+  addExcludedNames, filterNames, LETTERS, MIN_COUNTS, NAME_LENGTHS, needsKnownStyle, NO_FILTER, TRADITION_CHOICES, type NameFilter,
+} from '../domain/nameFilter'
+import { NAME_STYLES } from '../domain/nameStyles'
 import { countDecided } from '../domain/swipes'
 import { useNamesStore } from '../stores/names'
 import BaseDialog from './BaseDialog.vue'
@@ -14,6 +17,7 @@ const names = useNamesStore()
 const draft = shallowRef<NameFilter>(names.filter)
 const newName = ref('')
 const showLetters = draft.value.letters.length > 0
+const showStyles = draft.value.styles.length > 0 || draft.value.traditions.length > 0
 
 const change = (part: Partial<NameFilter>) => { draft.value = { ...draft.value, ...part } }
 const field = <K extends keyof NameFilter>(key: K) =>
@@ -24,13 +28,19 @@ const minCount = field('minCount')
 const lengths = field('lengths')
 const letterMode = field('letterMode')
 const letters = field('letters')
+const styleMode = field('styleMode')
+const styles = field('styles')
+const traditions = field('traditions')
+const includeUnassigned = field('includeUnassigned')
 const excludeSimilar = field('excludeSimilar')
 
 const minCountOptions = computed(() =>
   MIN_COUNTS.map((value) => ({ value: value as number, label: value ? t('filter.minCount', { count: n(value) }) : t('filter.all') })))
 const lengthOptions = computed(() => NAME_LENGTHS.map((value) => ({ value, label: t(`filter.lengths.${value}`) })))
-const letterModeOptions = computed(() =>
-  (['hide', 'only'] as const).map((value) => ({ value, label: t(`filter.letterModes.${value}`) })))
+const modeOptions = computed(() =>
+  (['hide', 'only'] as const).map((value) => ({ value, label: t(`filter.modes.${value}`) })))
+const styleOptions = computed(() => NAME_STYLES.map((value) => ({ value, label: t(`styles.${value}`) })))
+const traditionOptions = computed(() => TRADITION_CHOICES.map((value) => ({ value, label: t(`styles.${value}`) })))
 const letterOptions = LETTERS.map((value) => ({ value, label: value }))
 
 const matching = computed(() => filterNames(names.deck, draft.value))
@@ -54,13 +64,25 @@ function apply() {
     <p class="soft small">{{ $t('filter.hint') }}</p>
 
     <label class="check"><input v-model="hideDoubleNames" type="checkbox" />{{ $t('filter.hideDoubleNames') }}</label>
+    <details :open="showStyles">
+      <summary>{{ $t('filter.styles') }}</summary>
+      <div class="stack">
+        <p class="soft small">{{ $t('filter.stylesHint') }}</p>
+        <OptionGroup v-model="styleMode" :legend="$t('filter.styleMode')" :options="modeOptions" />
+        <OptionGroup v-model="styles" :legend="$t('filter.styleChoice')" :options="styleOptions" multiple />
+        <OptionGroup v-model="traditions" :legend="$t('filter.traditions')" :options="traditionOptions" multiple />
+        <label v-if="needsKnownStyle(draft)" class="check">
+          <input v-model="includeUnassigned" type="checkbox" />{{ $t('filter.includeUnassigned') }}
+        </label>
+      </div>
+    </details>
     <OptionGroup v-model="minCount" :legend="$t('filter.frequency')" :options="minCountOptions" />
     <OptionGroup v-model="lengths" :legend="$t('filter.length')" :options="lengthOptions" multiple />
 
     <details :open="showLetters">
       <summary>{{ $t('filter.letters') }}</summary>
       <div class="stack">
-        <OptionGroup v-model="letterMode" :legend="$t('filter.letterMode')" :options="letterModeOptions" />
+        <OptionGroup v-model="letterMode" :legend="$t('filter.letterMode')" :options="modeOptions" />
         <OptionGroup v-model="letters" :legend="$t('filter.letterChoice')" :options="letterOptions" multiple grid />
       </div>
     </details>

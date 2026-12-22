@@ -269,6 +269,24 @@ it('finds a name by typing and likes it', async () => {
      where s.liked and n.name in ('Kathrin', 'Katharina') and s.stars = 3`)).rows).toEqual([{ name: 'Kathrin' }])
 })
 
+it('shows only names of a chosen style', async () => {
+  await startSearch(alice)
+  await alice.getByRole('button', { name: 'Filter', exact: true }).click()
+  const dialog = alice.getByRole('dialog', { name: 'Namen filtern' })
+  await dialog.getByText('Stil und Tradition').click()
+  await dialog.getByRole('checkbox', { name: 'Italienisch' }).check()
+  await dialog.getByRole('checkbox', { name: 'Ohne religiösen Bezug' }).check()
+  await dialog.getByLabel('Auch Namen ohne Zuordnung zeigen').waitFor()
+  await screenshot(alice, '14-styles')
+  await dialog.getByRole('button', { name: /neue Namen anzeigen/ }).click()
+  await alice.getByRole('button', { name: 'Filter (2)' }).waitFor()
+  await alice.getByRole('button', { name: 'Mehr zum Namen' }).click()
+  await alice.getByText(/^Stil:.*Italienisch/).waitFor()
+  const styles = await pool.query('select styles from private.names where name = $1', [await frontName(alice)])
+  expect(styles.rows[0].styles).toContain('italian')
+  expect(styles.rows[0].styles).not.toContain('christian')
+})
+
 it('starts without a network once installed', async () => {
   await startSearch(alice)
   await alice.evaluate(() => navigator.serviceWorker.ready.then(() => {}))

@@ -35,6 +35,8 @@ export interface BabyName {
   gender: Gender
   variants: string[]
   texts: Record<string, NameText>
+  /** Styles and traditions; empty if unknown, missing in copies stored by older versions. */
+  styles?: string[]
 }
 
 export interface Catalog {
