@@ -285,6 +285,34 @@ it('shows only names of a chosen style', async () => {
   const styles = await pool.query('select styles from private.names where name = $1', [await frontName(alice)])
   expect(styles.rows[0].styles).toContain('italian')
   expect(styles.rows[0].styles).not.toContain('christian')
+  const filtered = await frontName(alice)
+
+  // A copy saved by an app version without styles is replaced, although the list itself has not changed.
+  await alice.evaluate(() => new Promise<void>((resolve, reject) => {
+    const open = indexedDB.open('baby-name-finder')
+    open.onsuccess = () => {
+      const store = open.result.transaction('data', 'readwrite').objectStore('data')
+      const get = store.get('catalog:de:girl')
+      get.onsuccess = () => {
+        const { version, names } = get.result
+        const put = store.put({ version, names: names.map(({ styles: _, ...name }: { styles: string[] }) => name) }, 'catalog:de:girl')
+        put.onsuccess = () => { open.result.close(); resolve() }
+        put.onerror = () => reject(put.error)
+      }
+    }
+  }))
+  await alice.reload()
+  await alice.locator('.front').waitFor()
+  expect(await frontName(alice)).toBe(filtered)
+
+  // A new list arrives while the app stays open.
+  await alice.getByRole('button', { name: 'Mehr zum Namen' }).click()
+  const { rows: [{ count }] } = await pool.query('select count from private.names where name = $1', [filtered])
+  await pool.query('update private.names set count = 987654 where name = $1', [filtered])
+  await pool.query('update private.catalogs set version = version + 1')
+  await alice.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await alice.getByText(/987.654-mal vergeben/).waitFor()
+  await pool.query('update private.names set count = $2 where name = $1', [filtered, count])
 })
 
 it('starts without a network once installed', async () => {

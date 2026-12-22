@@ -20,7 +20,7 @@ const activeCriteria = computed(() => countActiveCriteria(names.filter))
 /** The server has names for this list, but they could not be loaded. */
 const isMissingOffline = ref(false)
 
-watch(current, () => (showInfo.value = false))
+watch(() => current.value?.id, () => (showInfo.value = false))
 
 function onKey(event: KeyboardEvent) {
   if (document.querySelector('dialog[open]') || (event.target as HTMLElement).closest('input, select')) return

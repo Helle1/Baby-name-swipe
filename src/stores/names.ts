@@ -1,11 +1,11 @@
 import { defineStore } from 'pinia'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { buildDeck } from '../domain/deck'
 import { filterNames, NO_FILTER, type NameFilter } from '../domain/nameFilter'
 import { countDecided, findMatchNews, isDecided, mergeSwipes, rankResults, type MatchNews } from '../domain/swipes'
 import { gendersOf, type BabyName, type Gender, type Match, type Search, type Stars, type Swipe } from '../domain/types'
 import { coupleApi } from '../services/coupleApi'
-import { localStore } from '../services/localStore'
+import { CATALOG_FORMAT, localStore } from '../services/localStore'
 import { pushApi } from '../services/pushApi'
 import { useCoupleStore } from './couple'
 
@@ -95,7 +95,8 @@ export const useNamesStore = defineStore('names', () => {
       const local = await localStore.getCatalog(target.nameLocale, listGender)
       const current = couple.state?.catalogs.find(
         (catalog) => catalog.locale === target.nameLocale && catalog.gender === listGender)
-      if (!current || local?.version === current.version) return local?.names ?? []
+      const isFresh = local?.version === current?.version && local?.format === CATALOG_FORMAT
+      if (!current || isFresh) return local?.names ?? []
       try {
         const fresh = await coupleApi.getCatalog(target.nameLocale, listGender)
         await localStore.setCatalog(target.nameLocale, listGender, fresh)
@@ -107,6 +108,11 @@ export const useNamesStore = defineStore('names', () => {
     }))
     if (search.value?.id === target.id) names.value = catalogs.flat()
   }
+
+  // The server has a newer list while this one is open.
+  watch(() => JSON.stringify(couple.state?.catalogs), () => {
+    if (search.value && isReady.value) loadNames(search.value).catch(() => {})
+  })
 
   function change(nameId: number, liked: boolean | null, stars: Stars | null): void {
     const swipe: Swipe = { nameId, liked, stars, changedAt: new Date().toISOString() }
